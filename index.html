@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>手眼协调小测试 | Aim Training</title>
+    <style>
+        :root {
+            --bg: #0a0a0f;
+            --text: #e0e0e0;
+            --text-secondary: #8888a0;
+            --accent: #00ff88;
+            --accent-glow: rgba(0, 255, 136, 0.5);
+            --danger: #ff4466;
+            --warning: #ffaa00;
+            --border: #1e1e2e;
+            --ball-size: 50px;
+            --game-width: 800px;
+            --game-height: 520px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: var(--bg);
+            font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            user-select: none;
+            -webkit-user-select: none;
+            overflow-x: hidden;
+            cursor: default;
+        }
+
+        .bg-particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+            opacity: 0.3;
+        }
+        .bg-particle {
+            position: absolute;
+            border-radius: 50%;
+            background: var(--accent);
+            animation: floatUp linear infinite;
+        }
+        @keyframes floatUp {
+            0% { transform: translateY(100vh) scale(0); opacity: 0; }
+            10% { opacity: 0.6; }
+            90% { opacity: 0.1; }
+            100% { transform: translateY(-10vh) scale(1.5); opacity: 0; }
+        }
+
+        .main-container {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            width: 100%;
+            max-width: 900px;
+            padding: 10px;
+        }
+
+        .header {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+            max-width: var(--game-width);
+            gap: 6px;
+            text-align: center;
+        }
+        .title-area {
+            display: flex;
+            align-items: baseline;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .logo-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 35% 35%, #00ff88, #009944);
+            box-shadow: 0 0 24px var(--accent-glow), 0 0 60px rgba(0,255,136,0.25);
+            animation: logoPulse 2s ease-in-out infinite;
+        }
+        @keyframes logoPulse {
+            0%,100% { box-shadow: 0 0 24px var(--accent-glow), 0 0 60px rgba(0,255,136,0.25); }
+            50% { box-shadow: 0 0 36px var(--accent-glow), 0 0 80px rgba(0,255,136,0.45); }
+        }
+        .main-title {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: #fff;
+            letter-spacing: 0.5px;
+            text-shadow: 0 0 20px rgba(255,255,255,0.3);
+        }
+        .main-title span { color: var(--accent); }
+        .subtitle {
+            font-size: 0.9rem;
+            color: #aaaacc;
+            margin-top: -2px;
+            font-style: italic;
+            opacity: 0.9;
+        }
+        .instruction {
+            font-size: 0.8rem;
+            color: #7777aa;
+            max-width: 600px;
+            line-height: 1.5;
+            padding: 8px 16px;
+            background: rgba(255,255,255,0.03);
+            border-radius: 20px;
+            margin-top: 4px;
+        }
+
+        .stats-row {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-top: 4px;
+        }
+        .stat-item { text-align: center; min-width: 60px; }
+        .stat-value {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: #fff;
+            letter-spacing: 1px;
+            line-height: 1;
+        }
+        .stat-value.accent { color: var(--accent); text-shadow: 0 0 20px var(--accent-glow); }
+        .stat-label {
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            margin-top: 4px;
+        }
+
+        .game-wrapper {
+            position: relative;
+            width: 100%;
+            max-width: var(--game-width);
+            aspect-ratio: 800 / 520;
+            border-radius: 16px;
+            overflow: hidden;
+            border: 2px solid var(--border);
+            box-shadow: 0 0 40px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.03) inset, 0 20px 60px rgba(0,0,0,0.5);
+            transition: border-color 0.4s;
+        }
+        .game-wrapper.playing { border-color: #2a3a4a; }
+        .game-wrapper.flash {
+            border-color: var(--accent);
+            box-shadow: 0 0 60px rgba(0,255,136,0.3), 0 0 0 1px rgba(255,255,255,0.03) inset, 0 20px 60px rgba(0,0,0,0.5);
+        }
+
+        #gameArea {
+            width: 100%;
+            height: 100%;
+            background: #0d0d16;
+            position: relative;
+            cursor: none;
+            overflow: hidden;
+            background-image: radial-gradient(circle, rgba(255,255,255,0.03) 1px, transparent 1px);
+            background-size: 30px 30px;
+        }
+        #gameArea::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            box-shadow: inset 0 0 80px rgba(0,0,0,0.5);
+            z-index: 0;
+        }
+
+        /* 自定义光标 - 移出游戏区，使用 fixed 定位 */
+        .custom-cursor {
+            position: fixed;
+            pointer-events: none;
+            z-index: 999;
+            width: 28px;
+            height: 28px;
+            transform: translate(-50%, -50%);
+            opacity: 0;
+            transition: opacity 0.15s;
+            left: 0;
+            top: 0;
+        }
+        .custom-cursor.visible { opacity: 1; }
+        .cursor-ring {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            border: 2px solid rgba(255,255,255,0.9);
+            box-shadow: 0 0 8px rgba(255,255,255,0.4), 0 0 20px rgba(255,255,255,0.15), inset 0 0 4px rgba(255,255,255,0.1);
+            animation: cursorGlow 1.5s ease-in-out infinite;
+            pointer-events: none;
+        }
+        @keyframes cursorGlow {
+            0%,100% { border-color: rgba(255,255,255,0.8); box-shadow: 0 0 6px rgba(255,255,255,0.35), 0 0 16px rgba(255,255,255,0.1); }
+            50% { border-color: rgba(255,255,255,1); box-shadow: 0 0 12px rgba(255,255,255,0.55), 0 0 28px rgba(255,255,255,0.2); }
+        }
+        .cursor-dot {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 4px;
+            height: 4px;
+            border-radius: 50%;
+            background: #fff;
+            transform: translate(-50%, -50%);
+            box-shadow: 0 0 6px rgba(255,255,255,0.8);
+            pointer-events: none;
+        }
+
+        /* 球体 */
+        .target-ball {
+            position: absolute;
+            width: var(--ball-size);
+            height: var(--ball-size);
+            border-radius: 50%;
+            cursor: none;
+            z-index: 10;
+            transform: translate(-50%, -50%);
+            pointer-events: auto;
+            background: radial-gradient(circle at 38% 32%,
+                    rgba(255,255,255,0.95) 0%,
+                    rgba(180,255,210,0.9) 8%,
+                    #00e877 25%,
+                    #00b85c 55%,
+                    #007a38 85%,
+                    #004d20 100%);
+            box-shadow: 0 6px 20px rgba(0,180,80,0.5), 0 0 50px rgba(0,255,136,0.4), 0 0 100px rgba(0,255,136,0.2),
+                        inset 0 -4px 8px rgba(0,0,0,0.35), inset 0 2px 4px rgba(255,255,255,0.2);
+            animation: ballIdle 3s ease-in-out infinite;
+            will-change: transform;
+        }
+        @keyframes ballIdle {
+            0%,100% { transform: translate(-50%, -50%) scale(1); }
+            50% { transform: translate(-50%, -50%) scale(1.04); }
+        }
+        .target-ball:hover {
+            animation: ballHover 0.2s ease-out forwards;
+        }
+        @keyframes ballHover {
+            to {
+                transform: translate(-50%, -50%) scale(1.08);
+                box-shadow: 0 8px 28px rgba(0,220,100,0.7), 0 0 70px rgba(0,255,136,0.6), 0 0 130px rgba(0,255,136,0.35),
+                            inset 0 -4px 8px rgba(0,0,0,0.3), inset 0 2px 4px rgba(255,255,255,0.25);
+            }
+        }
+        .target-ball.variant-1 {
+            background: radial-gradient(circle at 38% 32%, rgba(255,255,255,0.95) 0%, rgba(200,220,255,0.9) 8%, #4499ff 25%, #2266cc 55%, #1144aa 85%, #0a2d6e 100%);
+            box-shadow: 0 6px 20px rgba(30,100,220,0.5), 0 0 50px rgba(68,153,255,0.4), 0 0 100px rgba(68,153,255,0.2),
+                        inset 0 -4px 8px rgba(0,0,0,0.35), inset 0 2px 4px rgba(255,255,255,0.2);
+        }
+        .target-ball.variant-2 {
+            background: radial-gradient(circle at 38% 32%, rgba(255,255,255,0.95) 0%, rgba(255,210,230,0.9) 8%, #ff5599 25%, #dd3377 55%, #aa1155 85%, #6e0a35 100%);
+            box-shadow: 0 6px 20px rgba(200,40,120,0.5), 0 0 50px rgba(255,85,153,0.4), 0 0 100px rgba(255,85,153,0.2),
+                        inset 0 -4px 8px rgba(0,0,0,0.35), inset 0 2px 4px rgba(255,255,255,0.2);
+        }
+        .target-ball.variant-3 {
+            background: radial-gradient(circle at 38% 32%, rgba(255,255,255,0.95) 0%, rgba(255,240,200,0.9) 8%, #ffaa22 25%, #dd8800 55%, #aa6600 85%, #6e4000 100%);
+            box-shadow: 0 6px 20px rgba(200,130,20,0.5), 0 0 50px rgba(255,170,34,0.4), 0 0 100px rgba(255,170,34,0.2),
+                        inset 0 -4px 8px rgba(0,0,0,0.35), inset 0 2px 4px rgba(255,255,255,0.2);
+        }
+        .target-ball.popping {
+            animation: ballPop 0.2s ease-out forwards !important;
+            pointer-events: none !important;
+        }
+        @keyframes ballPop {
+            0% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+            40% { transform: translate(-50%, -50%) scale(1.3); opacity: 0.7; }
+            100% { transform: translate(-50%, -50%) scale(0); opacity: 0; }
+        }
+        .target-ball.spawning {
+            animation: ballSpawn 0.28s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards !important;
+        }
+        @keyframes ballSpawn {
+            0% { transform: translate(-50%, -50%) scale(0); opacity: 0; }
+            60% { transform: translate(-50%, -50%) scale(1.1); opacity: 0.9; }
+            100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+        }
+
+        .particle {
+            position: absolute;
+            pointer-events: none;
+            z-index: 50;
+            border-radius: 50%;
+            animation: particleBurst 0.55s ease-out forwards;
+        }
+        @keyframes particleBurst {
+            0% { transform: translate(0,0) scale(1); opacity: 1; }
+            100% { transform: translate(var(--dx), var(--dy)) scale(0); opacity: 0; }
+        }
+
+        .combo-pop {
+            position: absolute;
+            pointer-events: none;
+            z-index: 60;
+            font-weight: 900;
+            font-size: 1.4rem;
+            color: #fff;
+            text-shadow: 0 0 20px rgba(255,255,255,0.9), 0 0 40px var(--accent-glow);
+            animation: comboFloat 0.9s ease-out forwards;
+            white-space: nowrap;
+        }
+        @keyframes comboFloat {
+            0% { transform: translate(-50%,0) scale(0.5); opacity: 0; }
+            25% { transform: translate(-50%,-20px) scale(1.3); opacity: 1; }
+            100% { transform: translate(-50%,-70px) scale(0.8); opacity: 0; }
+        }
+
+        .overlay {
+            position: absolute;
+            inset: 0;
+            z-index: 80;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+            font-size: 5rem;
+            font-weight: 900;
+            color: #fff;
+            text-shadow: 0 0 40px rgba(255,255,255,0.8), 0 0 100px var(--accent-glow);
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+        .overlay.show { opacity: 1; animation: countBounce 0.6s ease-out; }
+        @keyframes countBounce {
+            0% { transform: scale(2); opacity: 0; }
+            50% { transform: scale(0.9); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .result-panel {
+            position: absolute;
+            inset: 0;
+            z-index: 90;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0,0,0,0.85);
+            border-radius: 16px;
+            pointer-events: auto;
+            opacity: 0;
+            transition: opacity 0.5s;
+            gap: 16px;
+        }
+        .result-panel.show { opacity: 1; }
+        .result-title { font-size: 2.2rem; font-weight: 900; color: #fff; letter-spacing: 1px; }
+        .result-score { font-size: 4rem; font-weight: 900; color: var(--accent); text-shadow: 0 0 40px var(--accent-glow); letter-spacing: 2px; }
+        .result-details { display: flex; gap: 30px; flex-wrap: wrap; justify-content: center; }
+        .result-detail { text-align: center; color: var(--text-secondary); font-size: 0.85rem; }
+        .result-detail strong { display: block; font-size: 1.6rem; color: #fff; }
+        .result-best {
+            color: var(--warning);
+            font-weight: 600;
+            font-size: 0.9rem;
+            animation: bestGlow 1s ease-in-out infinite;
+        }
+        @keyframes bestGlow {
+            0%,100% { text-shadow: 0 0 10px rgba(255,170,0,0.5); }
+            50% { text-shadow: 0 0 25px rgba(255,170,0,0.9); }
+        }
+
+        .btn {
+            padding: 12px 32px;
+            border-radius: 30px;
+            border: none;
+            font-size: 1rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+            cursor: pointer;
+            transition: all 0.25s;
+            text-transform: uppercase;
+            outline: none;
+            font-family: inherit;
+        }
+        .btn-primary { background: var(--accent); color: #000; box-shadow: 0 4px 20px rgba(0,255,136,0.4); }
+        .btn-primary:hover { box-shadow: 0 6px 30px rgba(0,255,136,0.6); transform: translateY(-2px); }
+        .btn-primary:active { transform: scale(0.96); }
+        .btn-secondary { background: transparent; color: #fff; border: 2px solid #333; }
+        .btn-secondary:hover { border-color: #555; box-shadow: 0 0 20px rgba(255,255,255,0.08); }
+        .btn-sm { padding: 8px 18px; font-size: 0.8rem; border-radius: 20px; }
+        .btn-row { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+
+        .footer-hint {
+            color: var(--text-secondary);
+            font-size: 0.75rem;
+            letter-spacing: 0.5px;
+            text-align: center;
+            opacity: 0.7;
+        }
+        .footer-hint kbd {
+            background: #1a1a2a;
+            border: 1px solid #333;
+            border-radius: 4px;
+            padding: 2px 7px;
+            font-size: 0.7rem;
+            color: #ccc;
+            font-family: inherit;
+        }
+
+        @media (max-width: 850px) {
+            .game-wrapper { max-width: 100%; border-radius: 10px; }
+            #gameArea { background-size: 20px 20px; }
+            :root { --ball-size: 38px; }
+            .stat-value { font-size: 1.3rem; }
+            .main-title { font-size: 1.4rem; }
+            .subtitle { font-size: 0.8rem; }
+            .instruction { font-size: 0.7rem; padding: 6px 12px; }
+            .result-score { font-size: 2.8rem; }
+            .result-title { font-size: 1.5rem; }
+            .overlay { font-size: 3rem; }
+            .custom-cursor { width: 22px; height: 22px; }
+        }
+        @media (max-width: 480px) {
+            :root { --ball-size: 32px; }
+            .stat-value { font-size: 1.1rem; }
+            .stats-row { gap: 10px; }
+            .stat-item { min-width: 44px; }
+            .result-score { font-size: 2.2rem; }
+            .btn { padding: 10px 20px; font-size: 0.85rem; }
+            .main-title { font-size: 1.2rem; }
+        }
+    </style>
+</head>
+<body>
+<div class="bg-particles" id="bgParticles"></div>
+<!-- 自定义光标移到 body 最外层，使用 fixed 定位 -->
+<div class="custom-cursor" id="customCursor">
+    <div class="cursor-ring"></div>
+    <div class="cursor-dot"></div>
+</div>
+
+<div class="main-container">
+    <div class="header">
+        <div class="title-area">
+            <div class="logo-icon"></div>
+            <div class="main-title">手眼协调<span>小测试</span></div>
+        </div>
+        <div class="subtitle">看看你有没有电子竞技天赋/doge</div>
+        <div class="instruction">
+            🎯 在接下来的30s中，你需要尽快地将鼠标移到小球上，移到小球上后会加一分，该小球消失并生成一个新的小球，尽情展现你的电竞天赋吧！
+        </div>
+        <div class="stats-row">
+            <div class="stat-item"><div class="stat-value accent" id="scoreDisplay">0</div><div class="stat-label">得分</div></div>
+            <div class="stat-item"><div class="stat-value" id="timerDisplay">30</div><div class="stat-label">剩余时间</div></div>
+            <div class="stat-item"><div class="stat-value" id="kpsDisplay">0.0</div><div class="stat-label">KPS</div></div>
+            <div class="stat-item"><div class="stat-value" id="comboDisplay" style="font-size:1.2rem;">-</div><div class="stat-label">连击</div></div>
+        </div>
+    </div>
+
+    <div class="game-wrapper" id="gameWrapper">
+        <div id="gameArea">
+            <div class="overlay" id="countdownOverlay"></div>
+            <div class="result-panel" id="resultPanel">
+                <div class="result-title">🏆 测试结束</div>
+                <div class="result-score" id="resultScore">0</div>
+                <div class="result-details">
+                    <div class="result-detail"><strong id="resultKPS">0.0</strong> 每秒击杀 (KPS)</div>
+                    <div class="result-detail"><strong id="resultBestCombo">0</strong> 最佳连击</div>
+                    <div class="result-detail"><strong id="resultAvg">0ms</strong> 平均反应</div>
+                </div>
+                <div class="result-best" id="resultBestMsg" style="display:none;">🎯 新最高记录！</div>
+                <div class="btn-row">
+                    <button class="btn btn-primary" id="btnRetry">🔄 再来一局</button>
+                    <button class="btn btn-secondary" id="btnCloseResult">关闭</button>
+                </div>
+            </div>
+            <!-- 光标已移出 -->
+        </div>
+    </div>
+
+    <div class="btn-row">
+        <button class="btn btn-primary" id="btnStart">▶ 开始测试</button>
+        <button class="btn btn-sm btn-secondary" id="btnReset">↺ 重置</button>
+    </div>
+    <div class="footer-hint">
+        按 <kbd>空格</kbd> 开始 &nbsp;|&nbsp; 球数：<strong id="ballCountLabel">8</strong> &nbsp;|&nbsp; 时长：<strong>30秒</strong>
+    </div>
+</div>
+
+<script>
+    (function() {
+        const gameArea = document.getElementById('gameArea');
+        const gameWrapper = document.getElementById('gameWrapper');
+        const customCursor = document.getElementById('customCursor');
+        const countdownOverlay = document.getElementById('countdownOverlay');
+        const resultPanel = document.getElementById('resultPanel');
+        const scoreDisplay = document.getElementById('scoreDisplay');
+        const timerDisplay = document.getElementById('timerDisplay');
+        const kpsDisplay = document.getElementById('kpsDisplay');
+        const comboDisplay = document.getElementById('comboDisplay');
+        const resultScore = document.getElementById('resultScore');
+        const resultKPS = document.getElementById('resultKPS');
+        const resultBestCombo = document.getElementById('resultBestCombo');
+        const resultAvg = document.getElementById('resultAvg');
+        const resultBestMsg = document.getElementById('resultBestMsg');
+        const ballCountLabel = document.getElementById('ballCountLabel');
+        const btnStart = document.getElementById('btnStart');
+        const btnReset = document.getElementById('btnReset');
+        const btnRetry = document.getElementById('btnRetry');
+        const btnCloseResult = document.getElementById('btnCloseResult');
+        const bgParticlesContainer = document.getElementById('bgParticles');
+
+        const CONFIG = {
+            totalBalls: 8,
+            gameDuration: 30,
+            ballSize: 50,
+            minBallDistance: 50,
+            minCursorDistance: 40,
+            edgePadding: 25,
+            comboTimerval: 500,
+            spawnProtection: 60,
+            maxPositionAttempts: 50,
+            particleCount: 14,
+            ballVariants: ['', 'variant-1', 'variant-2', 'variant-3'],
+        };
+
+        function updateConfigForScreen() {
+            const w = window.innerWidth;
+            if (w <= 480) {
+                CONFIG.ballSize = 32; CONFIG.minBallDistance = 38; CONFIG.minCursorDistance = 30; CONFIG.edgePadding = 18;
+            } else if (w <= 850) {
+                CONFIG.ballSize = 38; CONFIG.minBallDistance = 44; CONFIG.minCursorDistance = 35; CONFIG.edgePadding = 22;
+            } else {
+                CONFIG.ballSize = 50; CONFIG.minBallDistance = 50; CONFIG.minCursorDistance = 40; CONFIG.edgePadding = 25;
+            }
+            document.documentElement.style.setProperty('--ball-size', CONFIG.ballSize + 'px');
+        }
+        updateConfigForScreen();
+        window.addEventListener('resize', updateConfigForScreen);
+
+        let gameState = {
+            isPlaying: false,
+            score: 0,
+            timeLeft: CONFIG.gameDuration,
+            timerInterval: null,
+            balls: [],
+            mouseX: -999,
+            mouseY: -999,
+            isMouseInGame: false,
+            lastKillTime: 0,
+            comboCount: 0,
+            bestCombo: 0,
+            killTimestamps: [],
+            totalKills: 0,
+            highScore: 0,
+            spawnProtectedBalls: new Set(),
+        };
+
+        try { gameState.highScore = parseInt(localStorage.getItem('aimTrainer_highScore')) || 0; } catch(e) {}
+
+        // 背景粒子
+        for (let i = 0; i < 25; i++) {
+            const p = document.createElement('div');
+            p.className = 'bg-particle';
+            p.style.cssText = `width:${Math.random()*3+1.5}px; height:${Math.random()*3+1.5}px; left:${Math.random()*100}%; animation-duration:${Math.random()*12+8}s; animation-delay:${Math.random()*10}s; opacity:${Math.random()*0.5+0.1};`;
+            bgParticlesContainer.appendChild(p);
+        }
+
+        // 光标跟踪（使用 fixed 定位，直接基于 clientX/Y）
+        function updateCursor(e) {
+            customCursor.style.left = e.clientX + 'px';
+            customCursor.style.top = e.clientY + 'px';
+        }
+        document.addEventListener('mousemove', (e) => {
+            updateCursor(e);
+            // 同时更新游戏内的鼠标坐标
+            const rect = gameArea.getBoundingClientRect();
+            gameState.mouseX = e.clientX - rect.left;
+            gameState.mouseY = e.clientY - rect.top;
+            if (gameState.mouseX >= 0 && gameState.mouseY >= 0 &&
+                gameState.mouseX <= rect.width && gameState.mouseY <= rect.height) {
+                gameState.isMouseInGame = true;
+                customCursor.classList.add('visible');
+            } else {
+                gameState.isMouseInGame = false;
+                customCursor.classList.remove('visible');
+            }
+        });
+        document.addEventListener('mouseenter', () => {
+            // 不需要处理，mousemove 会处理
+        });
+        document.addEventListener('mouseleave', () => {
+            gameState.isMouseInGame = false;
+            customCursor.classList.remove('visible');
+        });
+
+        // 触摸支持
+        gameArea.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+            const touch = e.touches[0];
+            customCursor.style.left = touch.clientX + 'px';
+            customCursor.style.top = touch.clientY + 'px';
+            const rect = gameArea.getBoundingClientRect();
+            gameState.mouseX = touch.clientX - rect.left;
+            gameState.mouseY = touch.clientY - rect.top;
+            gameState.isMouseInGame = true;
+            customCursor.classList.add('visible');
+            checkTouchOnBalls();
+        }, { passive: false });
+        gameArea.addEventListener('touchend', () => {
+            gameState.isMouseInGame = false;
+            customCursor.classList.remove('visible');
+        });
+
+        function checkTouchOnBalls() {
+            if (!gameState.isPlaying) return;
+            for (const ball of gameState.balls) {
+                if (ball.dataset.popping === 'true' || gameState.spawnProtectedBalls.has(ball)) continue;
+                const bx = parseFloat(ball.dataset.cx), by = parseFloat(ball.dataset.cy);
+                if (Math.hypot(gameState.mouseX - bx, gameState.mouseY - by) < CONFIG.ballSize/2 + 6) {
+                    popBall(ball, bx, by);
+                    break;
+                }
+            }
+        }
+
+        function getAreaSize() { const rect = gameArea.getBoundingClientRect(); return { width: rect.width, height: rect.height }; }
+        function randomPos() {
+            const { width, height } = getAreaSize();
+            const pad = CONFIG.edgePadding;
+            return { x: pad + Math.random()*(width-2*pad), y: pad + Math.random()*(height-2*pad) };
+        }
+        function isValidPos(x, y, excludeBall = null) {
+            const { width, height } = getAreaSize();
+            const pad = CONFIG.edgePadding;
+            if (x - CONFIG.ballSize/2 < pad || x + CONFIG.ballSize/2 > width - pad) return false;
+            if (y - CONFIG.ballSize/2 < pad || y + CONFIG.ballSize/2 > height - pad) return false;
+            for (const ball of gameState.balls) {
+                if (ball === excludeBall || ball.dataset.popping === 'true') continue;
+                if (Math.hypot(x - parseFloat(ball.dataset.cx), y - parseFloat(ball.dataset.cy)) < CONFIG.minBallDistance) return false;
+            }
+            if (gameState.isMouseInGame && gameState.mouseX > 0 && gameState.mouseY > 0 &&
+                gameState.mouseX < width && gameState.mouseY < height) {
+                if (Math.hypot(x - gameState.mouseX, y - gameState.mouseY) < CONFIG.minCursorDistance) return false;
+            }
+            return true;
+        }
+        function findValidPos(excludeBall = null) {
+            for (let i = 0; i < CONFIG.maxPositionAttempts; i++) {
+                const { x, y } = randomPos();
+                if (isValidPos(x, y, excludeBall)) return { x, y };
+            }
+            return randomPos();
+        }
+
+        function createBall(x, y, variant = '') {
+            const ball = document.createElement('div');
+            ball.className = 'target-ball' + (variant ? ' ' + variant : '');
+            ball.style.left = x + 'px';
+            ball.style.top = y + 'px';
+            ball.dataset.cx = x;
+            ball.dataset.cy = y;
+            ball.dataset.popping = 'false';
+            ball.classList.add('spawning');
+            ball.addEventListener('animationend', function handler() {
+                if (ball.classList.contains('spawning')) ball.classList.remove('spawning');
+                if (ball.classList.contains('popping')) removeBall(ball);
+                ball.removeEventListener('animationend', handler);
+            });
+            ball.addEventListener('mouseenter', () => {
+                if (!gameState.isPlaying || ball.dataset.popping === 'true' || gameState.spawnProtectedBalls.has(ball)) return;
+                popBall(ball, parseFloat(ball.dataset.cx), parseFloat(ball.dataset.cy));
+            });
+            gameArea.appendChild(ball);
+            return ball;
+        }
+
+        function removeBall(ball) {
+            if (ball.parentNode) ball.remove();
+            const idx = gameState.balls.indexOf(ball);
+            if (idx > -1) gameState.balls.splice(idx, 1);
+            gameState.spawnProtectedBalls.delete(ball);
+        }
+
+        function popBall(ball, bx, by) {
+            ball.dataset.popping = 'true';
+            ball.classList.add('popping');
+            gameState.spawnProtectedBalls.delete(ball);
+
+            gameState.score++;
+            gameState.totalKills++;
+            const now = performance.now();
+            gameState.killTimestamps.push(now);
+            while (gameState.killTimestamps.length && gameState.killTimestamps[0] < now - 65000) gameState.killTimestamps.shift();
+
+            if (gameState.lastKillTime > 0 && (now - gameState.lastKillTime) < CONFIG.comboTimerval) gameState.comboCount++;
+            else gameState.comboCount = 1;
+            gameState.lastKillTime = now;
+            if (gameState.comboCount > gameState.bestCombo) gameState.bestCombo = gameState.comboCount;
+
+            spawnParticles(bx, by, ball.dataset.variant || '');
+            if (gameState.comboCount >= 3) spawnComboText(bx, by, gameState.comboCount);
+
+            updateUI();
+            gameWrapper.classList.add('flash');
+            setTimeout(() => gameWrapper.classList.remove('flash'), 100);
+
+            const { x, y } = findValidPos(ball);
+            const variant = CONFIG.ballVariants[Math.floor(Math.random() * CONFIG.ballVariants.length)];
+            const newBall = createBall(x, y, variant);
+            gameState.balls.push(newBall);
+            gameState.spawnProtectedBalls.add(newBall);
+            const protectedBall = newBall;
+            setTimeout(() => gameState.spawnProtectedBalls.delete(protectedBall), CONFIG.spawnProtection);
+        }
+
+        function spawnParticles(x, y, variant) {
+            const palettes = {
+                '': ['#00ff88','#00e877','#00ffaa','#80ffcc','#fff'],
+                'variant-1': ['#4499ff','#66bbff','#88ccff','#aaddff','#fff'],
+                'variant-2': ['#ff5599','#ff77bb','#ff99cc','#ffbbdd','#fff'],
+                'variant-3': ['#ffaa22','#ffbb44','#ffcc66','#ffdd88','#fff'],
+            };
+            const colors = palettes[variant] || palettes[''];
+            for (let i = 0; i < CONFIG.particleCount; i++) {
+                const angle = (Math.PI*2*i)/CONFIG.particleCount + (Math.random()-0.5)*0.6;
+                const dist = 35 + Math.random()*55;
+                const p = document.createElement('div');
+                p.className = 'particle';
+                p.style.cssText = `left:${x}px; top:${y}px; width:${4+Math.random()*7}px; height:${4+Math.random()*7}px; background:${colors[Math.floor(Math.random()*colors.length)]}; --dx:${Math.cos(angle)*dist}px; --dy:${Math.sin(angle)*dist}px; animation-duration:${0.35+Math.random()*0.45}s;`;
+                gameArea.appendChild(p);
+                p.addEventListener('animationend', () => p.remove());
+            }
+        }
+
+        function spawnComboText(x, y, combo) {
+            const el = document.createElement('div');
+            el.className = 'combo-pop';
+            el.style.left = x + 'px';
+            el.style.top = (y - 20) + 'px';
+            el.textContent = combo + 'x 连击!';
+            if (combo >= 8) {
+                el.style.color = '#ffdd00'; el.style.fontSize = '2rem';
+                el.style.textShadow = '0 0 30px rgba(255,220,0,0.9), 0 0 60px rgba(255,170,0,0.7)';
+            } else if (combo >= 5) {
+                el.style.color = '#ffaa00'; el.style.fontSize = '1.6rem';
+            }
+            gameArea.appendChild(el);
+            el.addEventListener('animationend', () => el.remove());
+        }
+
+        function clearAllBalls() {
+            gameArea.querySelectorAll('.target-ball,.particle,.combo-pop').forEach(el => el.remove());
+            gameState.balls = [];
+            gameState.spawnProtectedBalls.clear();
+        }
+
+        function spawnInitialBalls() {
+            clearAllBalls();
+            const positions = [];
+            for (let i = 0; i < CONFIG.totalBalls; i++) {
+                let pos, attempts = 0;
+                do { pos = randomPos(); attempts++; }
+                while (attempts < CONFIG.maxPositionAttempts && !isValidPosForSet(pos, positions));
+                positions.push(pos);
+            }
+            positions.forEach(pos => {
+                const variant = CONFIG.ballVariants[Math.floor(Math.random() * CONFIG.ballVariants.length)];
+                const ball = createBall(pos.x, pos.y, variant);
+                gameState.balls.push(ball);
+                gameState.spawnProtectedBalls.add(ball);
+                const pb = ball;
+                setTimeout(() => gameState.spawnProtectedBalls.delete(pb), CONFIG.spawnProtection);
+            });
+        }
+
+        function isValidPosForSet(pos, existing) {
+            const { width, height } = getAreaSize();
+            const pad = CONFIG.edgePadding;
+            if (pos.x - CONFIG.ballSize/2 < pad || pos.x + CONFIG.ballSize/2 > width - pad) return false;
+            if (pos.y - CONFIG.ballSize/2 < pad || pos.y + CONFIG.ballSize/2 > height - pad) return false;
+            for (const ep of existing) if (Math.hypot(pos.x - ep.x, pos.y - ep.y) < CONFIG.minBallDistance) return false;
+            return true;
+        }
+
+        function updateUI() {
+            scoreDisplay.textContent = gameState.score;
+            const elapsed = CONFIG.gameDuration - gameState.timeLeft;
+            const kps = elapsed > 0 ? (gameState.totalKills / elapsed).toFixed(1) : '0.0';
+            kpsDisplay.textContent = kps;
+            if (gameState.comboCount >= 2) {
+                comboDisplay.textContent = gameState.comboCount + 'x';
+                comboDisplay.style.color = gameState.comboCount >= 6 ? '#ffaa00' : '#ffdd55';
+            } else {
+                comboDisplay.textContent = '-';
+                comboDisplay.style.color = '';
+            }
+            timerDisplay.textContent = Math.ceil(gameState.timeLeft);
+            if (gameState.timeLeft <= 10 && gameState.isPlaying) {
+                timerDisplay.style.color = '#ff4466';
+                timerDisplay.style.textShadow = '0 0 15px rgba(255,68,102,0.6)';
+            } else {
+                timerDisplay.style.color = '';
+                timerDisplay.style.textShadow = '';
+            }
+        }
+
+        function showCountdown(callback) {
+            const steps = ['3', '2', '1', 'GO!'];
+            let i = 0;
+            countdownOverlay.classList.add('show');
+            countdownOverlay.textContent = steps[i];
+            function next() {
+                i++;
+                if (i < steps.length) {
+                    countdownOverlay.textContent = steps[i];
+                    if (i === steps.length - 1) {
+                        countdownOverlay.style.color = '#00ff88';
+                        countdownOverlay.style.textShadow = '0 0 50px rgba(0,255,136,0.9)';
+                    }
+                    setTimeout(next, 700);
+                } else {
+                    countdownOverlay.classList.remove('show');
+                    countdownOverlay.style.color = '';
+                    countdownOverlay.style.textShadow = '';
+                    if (callback) callback();
+                }
+            }
+            setTimeout(next, 700);
+        }
+
+        function startGame() {
+            if (gameState.isPlaying) return;
+            gameState.isPlaying = true;
+            gameState.score = 0;
+            gameState.timeLeft = CONFIG.gameDuration;
+            gameState.comboCount = 0;
+            gameState.bestCombo = 0;
+            gameState.lastKillTime = 0;
+            gameState.totalKills = 0;
+            gameState.killTimestamps = [];
+            gameState.spawnProtectedBalls.clear();
+            updateUI();
+            resultPanel.classList.remove('show');
+            gameWrapper.classList.add('playing');
+            btnStart.textContent = '⏳ 测试中...';
+            btnStart.style.opacity = '0.6';
+            btnStart.style.pointerEvents = 'none';
+
+            showCountdown(() => {
+                spawnInitialBalls();
+                gameState.lastKillTime = performance.now();
+                gameState.killTimestamps.push(performance.now());
+                startTimer();
+            });
+        }
+
+        function startTimer() {
+            const start = performance.now();
+            const duration = CONFIG.gameDuration * 1000;
+            gameState.timerInterval = setInterval(() => {
+                const elapsed = performance.now() - start;
+                gameState.timeLeft = (duration - elapsed) / 1000;
+                if (gameState.timeLeft <= 0) {
+                    gameState.timeLeft = 0;
+                    endGame();
+                }
+                updateUI();
+            }, 100);
+        }
+
+        function endGame() {
+            gameState.isPlaying = false;
+            clearInterval(gameState.timerInterval);
+            gameState.timerInterval = null;
+            gameState.timeLeft = 0;
+            updateUI();
+            gameWrapper.classList.remove('playing', 'flash');
+            btnStart.textContent = '▶ 开始测试';
+            btnStart.style.opacity = '1';
+            btnStart.style.pointerEvents = 'auto';
+            clearAllBalls();
+
+            const totalSec = CONFIG.gameDuration;
+            const finalKPS = (gameState.totalKills / totalSec).toFixed(1);
+            let avgReaction = 0;
+            if (gameState.killTimestamps.length > 1) {
+                let totalGap = 0, gaps = 0;
+                for (let i = 1; i < gameState.killTimestamps.length; i++) {
+                    const gap = gameState.killTimestamps[i] - gameState.killTimestamps[i-1];
+                    if (gap > 0 && gap < 3000) { totalGap += gap; gaps++; }
+                }
+                avgReaction = gaps > 0 ? Math.round(totalGap / gaps) : 0;
+            }
+
+            if (gameState.score > gameState.highScore) {
+                gameState.highScore = gameState.score;
+                localStorage.setItem('aimTrainer_highScore', gameState.highScore);
+                resultBestMsg.style.display = 'block';
+            } else {
+                resultBestMsg.style.display = 'none';
+            }
+
+            resultScore.textContent = gameState.score;
+            resultKPS.textContent = finalKPS;
+            resultBestCombo.textContent = gameState.bestCombo;
+            resultAvg.textContent = avgReaction + 'ms';
+            resultPanel.classList.add('show');
+            updateUI();
+        }
+
+        function resetGame() {
+            if (gameState.isPlaying) {
+                clearInterval(gameState.timerInterval);
+                gameState.timerInterval = null;
+            }
+            gameState.isPlaying = false;
+            gameState.score = 0;
+            gameState.timeLeft = CONFIG.gameDuration;
+            gameState.comboCount = 0;
+            gameState.bestCombo = 0;
+            gameState.lastKillTime = 0;
+            gameState.totalKills = 0;
+            gameState.killTimestamps = [];
+            gameState.spawnProtectedBalls.clear();
+            clearAllBalls();
+            resultPanel.classList.remove('show');
+            gameWrapper.classList.remove('playing', 'flash');
+            btnStart.textContent = '▶ 开始测试';
+            btnStart.style.opacity = '1';
+            btnStart.style.pointerEvents = 'auto';
+            updateUI();
+            kpsDisplay.textContent = '0.0';
+            comboDisplay.textContent = '-';
+            comboDisplay.style.color = '';
+            scoreDisplay.textContent = '0';
+            timerDisplay.textContent = CONFIG.gameDuration;
+        }
+
+        btnStart.addEventListener('click', startGame);
+        btnReset.addEventListener('click', resetGame);
+        btnRetry.addEventListener('click', () => { resetGame(); setTimeout(startGame, 300); });
+        btnCloseResult.addEventListener('click', resetGame);
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space' && !gameState.isPlaying && !resultPanel.classList.contains('show')) {
+                e.preventDefault(); startGame();
+            } else if (e.code === 'KeyR' && !gameState.isPlaying) {
+                e.preventDefault(); resetGame();
+            } else if (e.code === 'Escape' && resultPanel.classList.contains('show')) {
+                e.preventDefault(); resetGame();
+            }
+        });
+
+        ballCountLabel.textContent = CONFIG.totalBalls;
+        timerDisplay.textContent = CONFIG.gameDuration;
+        updateUI();
+        console.log('🎯 手眼协调小测试 (30s) - 光标修复，尽情挑战吧！');
+    })();
+</script>
+</body>
+</html>
